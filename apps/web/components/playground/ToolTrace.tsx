@@ -1,9 +1,10 @@
 "use client";
 
+import { useState } from "react";
+
 type ToolTraceProps = {
 	type: string;
-	// biome-ignore lint/suspicious/noExplicitAny: AI SDK tool part shapes vary
-	part: any;
+	part: object;
 };
 
 function pretty(value: unknown): string {
@@ -17,13 +18,20 @@ function pretty(value: unknown): string {
 }
 
 export function ToolTrace({ type, part }: ToolTraceProps) {
+	const record = part as Record<string, unknown>;
 	const toolName =
-		part.toolName ??
+		(typeof record.toolName === "string" ? record.toolName : undefined) ??
 		(type.startsWith("tool-") ? type.slice(5) : type.replace(/^tool-/, ""));
-	const state = part.state as string | undefined;
-	const input = part.input ?? part.args;
-	const output = part.output ?? part.result;
-	const errorText = part.errorText as string | undefined;
+	const state = typeof record.state === "string" ? record.state : undefined;
+	const input = record.input ?? record.args;
+	const output = record.output ?? record.result;
+	const errorText =
+		typeof record.errorText === "string" ? record.errorText : undefined;
+
+	const hasOutput = output !== undefined && output !== null;
+	const hasError = Boolean(errorText);
+	const [manualOpen, setManualOpen] = useState<boolean | null>(null);
+	const isOpen = manualOpen ?? (hasOutput || hasError);
 
 	const running =
 		state === "input-streaming" ||
@@ -34,19 +42,25 @@ export function ToolTrace({ type, part }: ToolTraceProps) {
 	return (
 		<details
 			className="group my-2 overflow-hidden rounded-[10px] border border-accent/30 bg-accent-soft open:bg-surface-2"
-			open={Boolean(output) || Boolean(errorText)}
+			open={isOpen}
 		>
-			<summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-accent select-none [&::-webkit-details-marker]:hidden">
+			<summary
+				onClick={(e) => {
+					e.preventDefault();
+					setManualOpen(!isOpen);
+				}}
+				className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-accent select-none [&::-webkit-details-marker]:hidden"
+			>
 				<span className="inline-flex h-5 w-5 items-center justify-center rounded-md border border-accent/35 bg-bg/50 font-mono text-[10px] text-accent">
 					⚙
 				</span>
 				<span className="font-mono text-[12px] text-ink">{toolName}</span>
-				{running && !output && !errorText ? (
+				{running && !hasOutput && !hasError ? (
 					<span className="text-muted animate-pulse">running…</span>
 				) : null}
-				{errorText ? (
+				{hasError ? (
 					<span className="text-danger">error</span>
-				) : output ? (
+				) : hasOutput ? (
 					<span className="text-success">done</span>
 				) : null}
 				<span className="ml-auto text-muted transition-transform group-open:rotate-180">

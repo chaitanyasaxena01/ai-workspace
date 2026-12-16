@@ -5,16 +5,21 @@ import {
 	type UIMessage,
 } from "ai";
 
-import { AGENTS, getAgent, type AgentId } from "./agents";
-import { resolveModel, type AiEnv } from "./providers";
+import { AGENTS, getAgent } from "./agents";
+import { type AiEnv, resolveModel } from "./providers";
 import { createTools, type NoteStore } from "./tools";
 
-export { AGENTS, AGENT_LIST, getAgent } from "./agents";
 export type { AgentDef, AgentId } from "./agents";
-export { resolveModel } from "./providers";
+export { AGENT_LIST, AGENTS, getAgent } from "./agents";
 export type { AiEnv } from "./providers";
-export { createTools } from "./tools";
+export { resolveModel } from "./providers";
 export type { AgentTools, NoteStore } from "./tools";
+export {
+	createTools,
+	safeEval,
+	scopeNoteStore,
+	validatePublicHttpUrl,
+} from "./tools";
 
 export type RunAgentOptions = {
 	messages: UIMessage[];
@@ -22,6 +27,8 @@ export type RunAgentOptions = {
 	model: string;
 	env: AiEnv;
 	kv?: NoteStore;
+	abortSignal?: AbortSignal;
+	onError?: (event: { error: unknown }) => void;
 };
 
 /**
@@ -32,7 +39,7 @@ export type RunAgentOptions = {
 export function runAgent(options: RunAgentOptions) {
 	const agent = getAgent(options.agentId) ?? AGENTS.helper;
 	const model = resolveModel(options.model, options.env);
-	const allTools = createTools(options.kv);
+	const allTools = createTools(options.kv, options.abortSignal);
 	const tools =
 		agent.tools === "*"
 			? allTools
@@ -48,5 +55,7 @@ export function runAgent(options: RunAgentOptions) {
 		messages: convertToModelMessages(options.messages),
 		tools,
 		stopWhen: stepCountIs(5),
+		abortSignal: options.abortSignal,
+		onError: options.onError,
 	});
 }
