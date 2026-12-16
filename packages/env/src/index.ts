@@ -12,7 +12,10 @@ export const webEnvSchema = z.object({
 	ANTHROPIC_API_KEY: z.string().optional(),
 	CLOUDFLARE_API_KEY: z.string().optional(),
 	CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
-	DEFAULT_MODEL: z.string().default("openai:gpt-4o-mini"),
+	CLOUDFLARE_AI_GATEWAY_ID: z.string().optional(),
+	DEFAULT_MODEL: z
+		.string()
+		.default("cloudflare-workers-ai:@cf/moonshotai/kimi-k2.7-code"),
 });
 
 export type WebEnv = z.infer<typeof webEnvSchema>;
@@ -27,7 +30,10 @@ export const workerEnvSchema = z.object({
 	ANTHROPIC_API_KEY: z.string().optional(),
 	CLOUDFLARE_API_KEY: z.string().optional(),
 	CLOUDFLARE_ACCOUNT_ID: z.string().optional(),
-	DEFAULT_MODEL: z.string().default("openai:gpt-4o-mini"),
+	CLOUDFLARE_AI_GATEWAY_ID: z.string().optional(),
+	DEFAULT_MODEL: z
+		.string()
+		.default("cloudflare-workers-ai:@cf/moonshotai/kimi-k2.7-code"),
 });
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>;

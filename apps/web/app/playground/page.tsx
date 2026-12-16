@@ -21,12 +21,20 @@ export default function PlaygroundPage() {
 		() =>
 			new DefaultChatTransport({
 				api: "/api/agent",
-				body: { agentId, model },
 			}),
-		[agentId, model],
+		[],
 	);
 
-	const { messages, sendMessage, status, stop } = useChat({ transport });
+	const {
+		messages,
+		sendMessage,
+		setMessages,
+		regenerate,
+		status,
+		stop,
+		error,
+		clearError,
+	} = useChat({ transport });
 
 	const busy = status === "submitted" || status === "streaming";
 	const selectedAgent = useMemo(
@@ -42,8 +50,9 @@ export default function PlaygroundPage() {
 		e?.preventDefault();
 		const text = input.trim();
 		if (!text || busy) return;
+		if (error) clearError();
 		setInput("");
-		sendMessage({ text });
+		await sendMessage({ text }, { body: { agentId, model } });
 	}
 
 	return (
@@ -136,9 +145,24 @@ export default function PlaygroundPage() {
 								{selectedAgent.description}
 							</p>
 						</div>
-						<Badge tone={busy ? "accent" : "muted"}>
-							{busy ? "streaming" : "idle"}
-						</Badge>
+						<div className="flex shrink-0 items-center gap-2">
+							{messages.length > 0 && !busy ? (
+								<Button
+									type="button"
+									variant="ghost"
+									size="sm"
+									onClick={() => {
+										clearError();
+										setMessages([]);
+									}}
+								>
+									Clear
+								</Button>
+							) : null}
+							<Badge tone={busy ? "accent" : "muted"}>
+								{busy ? "streaming" : "idle"}
+							</Badge>
+						</div>
 					</div>
 
 					<div className="flex-1 overflow-y-auto px-4 py-5">
@@ -149,6 +173,41 @@ export default function PlaygroundPage() {
 						)}
 					</div>
 
+					{error ? (
+						<div
+							role="alert"
+							className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-danger/35 bg-danger-soft px-3 py-2 text-xs text-danger"
+						>
+							<span className="min-w-0 flex-1 break-words">
+								{error.message || "Something went wrong while contacting the agent."}
+							</span>
+							<div className="flex shrink-0 items-center gap-1.5">
+								{messages.length > 0 ? (
+									<Button
+										type="button"
+										size="sm"
+										variant="ghost"
+										disabled={busy}
+										onClick={() => {
+											clearError();
+											void regenerate({ body: { agentId, model } });
+										}}
+									>
+										Retry
+									</Button>
+								) : null}
+								<Button
+									type="button"
+									size="sm"
+									variant="ghost"
+									onClick={() => clearError()}
+								>
+									Dismiss
+								</Button>
+							</div>
+						</div>
+					) : null}
+
 					<form
 						onSubmit={onSend}
 						className="border-t border-border bg-surface/40 p-4"
@@ -158,7 +217,11 @@ export default function PlaygroundPage() {
 								value={input}
 								onChange={(e) => setInput(e.target.value)}
 								onKeyDown={(e) => {
-									if (e.key === "Enter" && !e.shiftKey) {
+									if (
+										e.key === "Enter" &&
+										!e.shiftKey &&
+										!e.nativeEvent.isComposing
+									) {
 										e.preventDefault();
 										void onSend();
 									}

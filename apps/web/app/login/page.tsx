@@ -7,10 +7,24 @@ import { Suspense, useState } from "react";
 
 import { Badge, Button, Panel } from "@workspace/ui";
 
+function sanitizeCallbackUrl(raw: string | null): string {
+	if (!raw) return "/playground";
+	const trimmed = raw.trim();
+	if (
+		!trimmed.startsWith("/") ||
+		trimmed.startsWith("//") ||
+		trimmed.includes("\\") ||
+		/[\u0000-\u001F\u007F]/.test(trimmed)
+	) {
+		return "/playground";
+	}
+	return trimmed;
+}
+
 function LoginForm() {
 	const router = useRouter();
 	const params = useSearchParams();
-	const callbackUrl = params.get("callbackUrl") ?? "/playground";
+	const callbackUrl = sanitizeCallbackUrl(params.get("callbackUrl"));
 	const [email, setEmail] = useState("demo@playground.dev");
 	const [password, setPassword] = useState("demo");
 	const [error, setError] = useState<string | null>(null);

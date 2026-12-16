@@ -32,7 +32,7 @@ export function AppHeader() {
 						</span>
 					</Link>
 
-					<nav className="hidden items-center gap-1 sm:flex" aria-label="Main">
+					<nav className="flex items-center gap-1" aria-label="Main">
 						{NAV.map((item) => {
 							const active =
 								pathname === item.href || pathname.startsWith(`${item.href}/`);
@@ -41,7 +41,7 @@ export function AppHeader() {
 									key={item.href}
 									href={item.href}
 									className={[
-										"rounded-lg px-3 py-1.5 text-sm transition-colors",
+										"rounded-lg px-2.5 py-1.5 text-xs sm:px-3 sm:text-sm transition-colors",
 										active
 											? "bg-surface-2 text-ink"
 											: "text-muted hover:bg-surface hover:text-ink",
